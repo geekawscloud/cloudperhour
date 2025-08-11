@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+// Use SQLite for local development
+ datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionKind {
+  INCOME
+  EXPENSE
+}
+
+enum DocumentType {
+  DEPRECIATION_REPORT
+  INCOME_STATEMENT
+  EXPENSE_STATEMENT
+  OTHER
+}
+
+model Portfolio {
+  id         String     @id @default(cuid())
+  name       String
+  createdAt  DateTime   @default(now())
+  properties Property[]
+}
+
+model Property {
+  id                String        @id @default(cuid())
+  name              String
+  address           String?
+  type              String?
+  acquisitionDate   DateTime?
+  acquisitionPrice  Float?
+  createdAt         DateTime      @default(now())
+
+  portfolioId String
+  portfolio   Portfolio    @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  transactions Transaction[]
+  documents    Document[]
+  taxRecords   TaxRecord[]
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  propertyId  String
+  property    Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  date        DateTime
+  amount      Float
+  kind        TransactionKind
+  category    String
+  note        String?
+  createdAt   DateTime        @default(now())
+
+  @@index([propertyId, date])
+}
+
+model Document {
+  id                 String       @id @default(cuid())
+  propertyId         String
+  property           Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  type               DocumentType
+  year               Int?
+  fileName           String
+  filePath           String
+  totalDepreciation  Float?
+  uploadedAt         DateTime     @default(now())
+
+  @@index([propertyId, type, year])
+}
+
+model TaxRecord {
+  id                   String    @id @default(cuid())
+  propertyId           String
+  property             Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  year                 Int
+  taxableIncome        Float?
+  taxesPaid            Float?
+  depreciationClaimed  Float?
+  notes                String?
+  createdAt            DateTime  @default(now())
+
+  @@unique([propertyId, year])
+}
